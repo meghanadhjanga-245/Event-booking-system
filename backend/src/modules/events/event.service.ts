@@ -29,6 +29,8 @@ export class EventService {
         to,
         minPriceCents: input.minPrice === undefined ? undefined : toCents(input.minPrice),
         maxPriceCents: input.maxPrice === undefined ? undefined : toCents(input.maxPrice),
+        availableOnly: input.availableOnly,
+        sort: input.sort,
       },
       new Date().toISOString(),
     );

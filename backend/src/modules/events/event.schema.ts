@@ -64,6 +64,12 @@ export const bookTicketsSchema = z.object({
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 export const eventSearchSchema = z.object({
+  sort: z
+    .enum(['date', 'price', 'seats'], {
+      errorMap: () => ({ message: 'Sort must be one of: date, price, seats' }),
+    })
+    .optional(),
+  availableOnly: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
   name: optionalText(120),
   venue: optionalText(160),
   category: z

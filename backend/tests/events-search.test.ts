@@ -29,6 +29,7 @@ beforeAll(async () => {
     category: 'concert',
     startsAt: futureIso(5),
     ticketPrice: 120,
+    seatsAvailable: 2,
   });
   await createEvent(ctx.app, admin.token, {
     eventCode: 'SEARCH-2',
@@ -37,6 +38,7 @@ beforeAll(async () => {
     category: 'conference',
     startsAt: futureIso(20),
     ticketPrice: 250,
+    seatsAvailable: 0,
   });
   await createEvent(ctx.app, admin.token, {
     eventCode: 'SEARCH-3',
@@ -45,6 +47,7 @@ beforeAll(async () => {
     category: 'sports',
     startsAt: futureIso(40),
     ticketPrice: 45,
+    seatsAvailable: 1,
   });
   insertEvent(ctx.db, {
     eventCode: 'SEARCH-4',
@@ -100,6 +103,37 @@ describe('GET /api/events/search', () => {
     const res = await search('?minPrice=50&maxPrice=200');
 
     expect(names(res.body)).toEqual(['Neon Nights']);
+  });
+
+  it('sorts by price from lowest to highest', async () => {
+    const res = await search('?sort=price');
+
+    expect(res.status).toBe(200);
+    expect(names(res.body)).toEqual(['Derby Final', 'Neon Nights', 'Dev Summit']);
+  });
+
+  it('sorts by the number of seats left', async () => {
+    const res = await search('?sort=seats');
+
+    expect(names(res.body)).toEqual(['Neon Nights', 'Derby Final', 'Dev Summit']);
+  });
+
+  it('returns only events with seats left when availableOnly is true', async () => {
+    const res = await search('?availableOnly=true');
+
+    expect(names(res.body)).toEqual(['Neon Nights', 'Derby Final']);
+  });
+
+  it('returns every matching event when availableOnly is false', async () => {
+    const res = await search('?availableOnly=false');
+
+    expect(res.body.events.length).toBe(3);
+  });
+
+  it('rejects an unknown sort value with 400', async () => {
+    const res = await search('?sort=cheapest');
+
+    expect(res.status).toBe(400);
   });
 
   it('combines filters', async () => {

@@ -34,10 +34,14 @@ Built test-first for the Incubyte TDD kata.
 
 - See all events as cards, with only future events marked as bookable.
 - Search by name or venue, filter by category and price range, all debounced as you type.
+- Sort results by date, lowest price or most seats left, and hide sold-out events with one
+  toggle.
 - Book 1 to N tickets in a modal. The button is disabled when the event is sold out or has
   started.
 - See the price per ticket and the total before confirming.
 - View "My Bookings" with the total paid at booking time and the booking status.
+- Download all bookings as a CSV file, and add a confirmed booking to any calendar app as
+  an `.ics` file.
 - Cancel a confirmed booking before the event starts. The seats go back on sale.
 
 **Admin**
@@ -233,9 +237,11 @@ An event looks like this:
 Categories: `concert`, `conference`, `sports`, `theatre`, `workshop`.
 
 Search filters, all optional and combined with AND:
-`name`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`.
+`name`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `availableOnly`, `sort`.
 Text filters match part of the value, ignoring case. `from` and `to` are ISO dates on
 `startsAt`. Prices are compared in the same unit as `ticketPrice`.
+`availableOnly=true` returns only events with seats left. `sort` takes `date` (default),
+`price` or `seats`.
 
 ### Bookings
 
@@ -313,7 +319,7 @@ curl "http://127.0.0.1:4000/api/events/search?category=concert&maxPrice=1000" \
 
 ```bash
 cd backend
-npm test                  # 79 tests, 4 files
+npm test                  # 84 tests, 4 files
 npm run test:coverage     # adds the coverage table
 npm run typecheck
 ```
@@ -325,9 +331,9 @@ SQL and the real HTTP stack through Supertest — no mocks and no in-memory fake
 | --- | --- | --- |
 | `tests/auth.test.ts` | 13 | Register, login, duplicate email, bad password, token checks, role escalation blocked |
 | `tests/events.test.ts` | 32 | CRUD, admin guard, validation, unique code on create and update, add seats |
-| `tests/events-search.test.ts` | 11 | Name, venue, category, price range, date range, combined filters |
+| `tests/events-search.test.ts` | 15 | Name, venue, category, price range, date range, sort, available only, combined filters |
 | `tests/bookings.test.ts` | 23 | Booking, sold out, too many tickets, started event, totals, list mine, cancel rules, seat return |
-| **Total** | **79** | |
+| **Total** | **84** | |
 
 ## Test report
 
@@ -335,18 +341,18 @@ Final run on Node 26.13.0 (full output in [`docs/test-run.log`](docs/test-run.lo
 
 ```
 Test Files  4 passed (4)
-     Tests  79 passed (79)
-  Duration  3.48s
+     Tests  84 passed (84)
+  Duration  4.82s
 ```
 
 Coverage:
 
 | Metric | Result |
 | --- | --- |
-| Statements | 91.82% |
-| Branches | 86.51% |
-| Functions | 96.47% |
-| Lines | 91.82% |
+| Statements | 91.94% |
+| Branches | 86.75% |
+| Functions | 96.51% |
+| Lines | 91.94% |
 
 The seed scripts and the 404 fallback are the main uncovered lines; they are start-up code,
 not business rules.
@@ -359,7 +365,7 @@ The commit history shows the red-green cycle:
 | --- | --- |
 | `5602e80` chore: scaffold backend and frontend toolchains | project setup, no behaviour |
 | `4b68920` test: add failing tests for auth, events, search and bookings | **red** — four test files fail against the empty app |
-| `a6c82ab` feat: implement the booking API so the tests pass | **green** — 79 tests pass |
+| `a6c82ab` feat: implement the booking API so the tests pass | **green** — the suite passes |
 
 Rules were written as tests first, then implemented: unique event code, ticket bounds,
 no past events, price snapshot, ownership, single cancel, seat return, and the race on the
@@ -369,6 +375,10 @@ last seat. Two bugs were found and fixed while running the app:
   lowercases the value before the enum check.
 - An empty `PORT` environment value was parsed as `0`. The env parser now falls back to the
   default port.
+
+After the kata rules were green, four extras followed the same pattern: the `sort` and
+`availableOnly` search options came with four new API tests, and the bookings CSV and
+calendar file are small client-side helpers.
 
 ## Design notes
 

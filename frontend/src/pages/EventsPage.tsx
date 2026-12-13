@@ -16,6 +16,8 @@ const emptyFilters: EventFilters = {
   to: '',
   minPrice: '',
   maxPrice: '',
+  availableOnly: '',
+  sort: '',
 };
 
 const categories = Object.keys(categoryMeta) as EventCategory[];
@@ -228,6 +230,39 @@ export function EventsPage() {
               Clear filters
             </button>
           </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-white/10 pt-5">
+          <div className="w-full sm:w-52">
+            <label className="field-label" htmlFor="filterSort">
+              Sort by
+            </label>
+            <select
+              id="filterSort"
+              className="field-input"
+              value={filters.sort}
+              onChange={(changeEvent) => update('sort', changeEvent.target.value)}
+            >
+              <option value="">Soonest first</option>
+              <option value="price">Lowest price</option>
+              <option value="seats">Most seats left</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={filters.availableOnly === 'true'}
+            onClick={() =>
+              update('availableOnly', filters.availableOnly === 'true' ? '' : 'true')
+            }
+            className={`btn-ghost h-[46px] ${
+              filters.availableOnly === 'true'
+                ? 'border-brand-400/60 bg-brand-500/20 text-white'
+                : ''
+            }`}
+          >
+            {filters.availableOnly === 'true' ? '✓ ' : ''}Available only
+          </button>
         </div>
       </section>
 

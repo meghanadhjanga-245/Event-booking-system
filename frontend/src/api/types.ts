@@ -69,4 +69,6 @@ export interface EventFilters {
   to: string;
   minPrice: string;
   maxPrice: string;
+  availableOnly: string;
+  sort: string;
 }

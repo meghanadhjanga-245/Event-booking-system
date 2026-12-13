@@ -5,7 +5,15 @@ import type { Booking } from '../api/types';
 import { Notice, type NoticeKind } from '../components/Notice';
 import { Spinner } from '../components/Spinner';
 import { useAuth } from '../context/AuthContext';
-import { categoryMeta, formatDateTime, formatPrice, hasStarted } from '../utils/format';
+import {
+  bookingToCalendar,
+  bookingsToCsv,
+  categoryMeta,
+  downloadFile,
+  formatDateTime,
+  formatPrice,
+  hasStarted,
+} from '../utils/format';
 
 const statusStyles: Record<Booking['status'], string> = {
   confirmed: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300',
@@ -79,6 +87,19 @@ export function MyBookingsPage() {
 
   const activeCount = bookings.filter((booking) => booking.status === 'confirmed').length;
 
+  const downloadCsv = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    downloadFile(`eventify-bookings-${today}.csv`, bookingsToCsv(bookings), 'text/csv');
+  };
+
+  const addToCalendar = (booking: Booking) => {
+    downloadFile(
+      `eventify-${booking.event.eventCode}.ics`,
+      bookingToCalendar(booking),
+      'text/calendar',
+    );
+  };
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -88,9 +109,16 @@ export function MyBookingsPage() {
           </p>
           <h1 className="mt-2 text-3xl font-bold">My bookings</h1>
         </div>
-        <p className="text-sm text-slate-400">
-          {activeCount} active booking{activeCount === 1 ? '' : 's'}
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-slate-400">
+            {activeCount} active booking{activeCount === 1 ? '' : 's'}
+          </p>
+          {bookings.length > 0 && (
+            <button type="button" onClick={downloadCsv} className="btn-ghost px-3 py-2 text-xs">
+              Download CSV
+            </button>
+          )}
+        </div>
       </header>
 
       {notice && (
@@ -160,6 +188,16 @@ export function MyBookingsPage() {
                       {formatPrice(booking.totalPrice)}
                     </p>
                   </div>
+
+                  {booking.status === 'confirmed' && (
+                    <button
+                      type="button"
+                      onClick={() => addToCalendar(booking)}
+                      className="text-xs font-semibold text-brand-300 transition hover:text-brand-200"
+                    >
+                      Add to calendar
+                    </button>
+                  )}
 
                   {canCancel ? (
                     <button

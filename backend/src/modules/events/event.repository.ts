@@ -10,6 +10,8 @@ export interface EventSearchFilters {
   to?: string;
   minPriceCents?: number;
   maxPriceCents?: number;
+  availableOnly?: boolean;
+  sort?: 'date' | 'price' | 'seats';
 }
 
 /** All SQL for events lives here; services never build queries. */
@@ -69,11 +71,18 @@ export class EventRepository {
       conditions.push('price_cents <= ?');
       params.push(filters.maxPriceCents);
     }
+    if (filters.availableOnly) {
+      conditions.push('seats_available > 0');
+    }
+
+    const orderBy = {
+      date: 'starts_at ASC',
+      price: 'price_cents ASC, starts_at ASC',
+      seats: 'seats_available DESC, starts_at ASC',
+    }[filters.sort ?? 'date'];
 
     const rows = this.db
-      .prepare(
-        `SELECT * FROM events WHERE ${conditions.join(' AND ')} ORDER BY starts_at ASC`,
-      )
+      .prepare(`SELECT * FROM events WHERE ${conditions.join(' AND ')} ORDER BY ${orderBy}`)
       .all(...params) as unknown as EventRow[];
 
     return rows.map(toEventRecord);
