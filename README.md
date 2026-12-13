@@ -205,6 +205,9 @@ ADMIN_PASSWORD=<a strong password>
 
 Deploy, then open `https://<api-project>.vercel.app/api/health`. It should answer
 `{"status":"ok"}`. The schema and the admin account are created on the first request.
+The bare API address answers `{"name":"Eventify API","status":"ok"}`. That address is the
+API only; the pages are on the site project's address. A 401 from `/api/events` is normal
+there, because the list needs a login token.
 
 **3. Site project**
 

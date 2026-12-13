@@ -30,6 +30,16 @@ export function createApp(db: Db): Express {
   const eventService = new EventService(eventRepository);
   const bookingService = new BookingService(db, bookingRepository, eventRepository);
 
+  // Opening the deployed API in a browser should explain what it is, not show a 404.
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      name: 'Eventify API',
+      status: 'ok',
+      health: '/api/health',
+      message: 'This is the Eventify REST API. The web app is a separate deploy.',
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
