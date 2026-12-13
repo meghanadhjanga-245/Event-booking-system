@@ -179,42 +179,44 @@ export function MyBookingsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2">
-                  <div className="text-right">
-                    <p className="text-sm text-slate-400">
+                <div className="flex flex-col gap-3 border-t border-white/5 pt-4 sm:w-48 sm:shrink-0 sm:items-end sm:gap-2 sm:border-0 sm:pt-0">
+                  <div className="flex items-baseline justify-between gap-3 sm:block sm:text-right">
+                    <p className="text-sm whitespace-nowrap text-slate-400">
                       {booking.tickets} × {formatPrice(booking.event.ticketPrice)}
                     </p>
-                    <p className="font-display text-lg font-bold text-white">
+                    <p className="font-display text-lg font-bold whitespace-nowrap text-white">
                       {formatPrice(booking.totalPrice)}
                     </p>
                   </div>
 
-                  {booking.status === 'confirmed' && (
-                    <button
-                      type="button"
-                      onClick={() => addToCalendar(booking)}
-                      className="text-xs font-semibold text-brand-300 transition hover:text-brand-200"
-                    >
-                      Add to calendar
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                    {booking.status === 'confirmed' && (
+                      <button
+                        type="button"
+                        onClick={() => addToCalendar(booking)}
+                        className="text-xs font-semibold whitespace-nowrap text-brand-300 transition hover:text-brand-200"
+                      >
+                        Add to calendar
+                      </button>
+                    )}
 
-                  {canCancel ? (
-                    <button
-                      type="button"
-                      onClick={() => cancel(booking)}
-                      disabled={cancellingId === booking.id}
-                      className="btn-danger px-3 py-2 text-xs"
-                    >
-                      {cancellingId === booking.id ? 'Cancelling…' : 'Cancel booking'}
-                    </button>
-                  ) : (
-                    <span className="text-xs text-slate-500">
-                      {booking.status === 'cancelled'
-                        ? 'Cancelled'
-                        : 'Cancellation closed'}
-                    </span>
-                  )}
+                    {canCancel ? (
+                      <button
+                        type="button"
+                        onClick={() => cancel(booking)}
+                        disabled={cancellingId === booking.id}
+                        className="btn-danger px-3 py-2 text-xs whitespace-nowrap"
+                      >
+                        {cancellingId === booking.id ? 'Cancelling…' : 'Cancel booking'}
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-500">
+                        {booking.status === 'cancelled'
+                          ? 'Cancelled'
+                          : 'Cancellation closed'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </li>
             );

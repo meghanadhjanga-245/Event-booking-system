@@ -237,16 +237,6 @@ export function EventsPage() {
             />
           </div>
 
-          <div className="flex items-end sm:col-span-2">
-            <button
-              type="button"
-              onClick={resetFilters}
-              disabled={!filtersActive}
-              className="btn-ghost w-full"
-            >
-              Clear filters
-            </button>
-          </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-white/10 pt-5">
@@ -279,6 +269,15 @@ export function EventsPage() {
             }`}
           >
             {filters.availableOnly === 'true' ? '✓ ' : ''}Available only
+          </button>
+
+          <button
+            type="button"
+            onClick={resetFilters}
+            disabled={!filtersActive}
+            className="btn-ghost ml-auto h-[46px]"
+          >
+            Clear filters
           </button>
         </div>
       </section>
