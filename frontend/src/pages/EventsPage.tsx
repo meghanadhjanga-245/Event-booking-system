@@ -27,6 +27,7 @@ export function EventsPage() {
   const [filters, setFilters] = useState<EventFilters>(emptyFilters);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: NoticeKind; text: string } | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
@@ -99,7 +100,8 @@ export function EventsPage() {
     setSelectedEvent(null);
   };
 
-  const filtersActive = Object.values(filters).some((value) => value.trim() !== '');
+  const activeFilterCount = Object.values(filters).filter((value) => value.trim() !== '').length;
+  const filtersActive = activeFilterCount > 0;
 
   return (
     <div className="space-y-8">
@@ -109,13 +111,26 @@ export function EventsPage() {
         </p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-3xl font-bold sm:text-4xl">Find your next event</h1>
-          <p className="text-sm text-slate-400">
-            {loading
-              ? events.length === 0
-                ? 'Loading…'
-                : 'Updating…'
-              : `${events.length} upcoming event${events.length === 1 ? '' : 's'}`}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-slate-400">
+              {loading
+                ? events.length === 0
+                  ? 'Loading…'
+                  : 'Updating…'
+                : `${events.length} upcoming event${events.length === 1 ? '' : 's'}`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((current) => !current)}
+              aria-expanded={filtersOpen}
+              aria-controls="event-filters"
+              className="btn-ghost px-3 py-2 text-xs sm:hidden"
+            >
+              {filtersOpen
+                ? 'Hide filters'
+                : `Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -125,7 +140,10 @@ export function EventsPage() {
         </Notice>
       )}
 
-      <section className="card p-4 sm:p-5">
+      <section
+        id="event-filters"
+        className={`card p-4 sm:block sm:p-5 ${filtersOpen ? 'block' : 'hidden'}`}
+      >
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

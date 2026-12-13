@@ -36,6 +36,8 @@ Built test-first for the Incubyte TDD kata.
 - Search by name or venue, filter by category and price range, all debounced as you type.
 - Sort results by date, lowest price or most seats left, and hide sold-out events with one
   toggle.
+- On phones the filter panel folds behind a "Filters" button, which shows how many filters
+  are on, so the cards stay close to the top.
 - Book 1 to N tickets in a modal. The button is disabled when the event is sold out or has
   started.
 - See the price per ticket and the total before confirming.

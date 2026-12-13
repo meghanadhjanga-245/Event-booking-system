@@ -34,7 +34,8 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-3 sm:border-l sm:border-white/10 sm:pl-4">
-          <div className="text-right">
+          {/* The name takes a whole row on a phone, so it is hidden there. */}
+          <div className="hidden text-right sm:block">
             <p className="max-w-[9rem] truncate text-sm font-semibold text-white">{user?.name}</p>
             <p className="text-[11px] tracking-wide text-slate-500 uppercase">{user?.role}</p>
           </div>
