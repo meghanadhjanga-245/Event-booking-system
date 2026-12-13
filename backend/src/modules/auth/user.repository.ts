@@ -6,33 +6,30 @@ import { toUserWithPassword } from './user.types.js';
 export class UserRepository {
   constructor(private readonly db: Db) {}
 
-  findByEmail(email: string): UserWithPassword | null {
-    const row = this.db
-      .prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE')
-      .get(email) as unknown as UserRow | undefined;
+  async findByEmail(email: string): Promise<UserWithPassword | null> {
+    const row = await this.db.get<UserRow>('SELECT * FROM users WHERE email = ? COLLATE NOCASE', [
+      email,
+    ]);
     return row ? toUserWithPassword(row) : null;
   }
 
-  findById(id: string): UserWithPassword | null {
-    const row = this.db
-      .prepare('SELECT * FROM users WHERE id = ?')
-      .get(id) as unknown as UserRow | undefined;
+  async findById(id: string): Promise<UserWithPassword | null> {
+    const row = await this.db.get<UserRow>('SELECT * FROM users WHERE id = ?', [id]);
     return row ? toUserWithPassword(row) : null;
   }
 
-  insert(user: {
+  async insert(user: {
     id: string;
     name: string;
     email: string;
     passwordHash: string;
     role: UserRole;
     createdAt: string;
-  }): void {
-    this.db
-      .prepare(
-        `INSERT INTO users (id, name, email, password_hash, role, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      )
-      .run(user.id, user.name, user.email, user.passwordHash, user.role, user.createdAt);
+  }): Promise<void> {
+    await this.db.run(
+      `INSERT INTO users (id, name, email, password_hash, role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [user.id, user.name, user.email, user.passwordHash, user.role, user.createdAt],
+    );
   }
 }

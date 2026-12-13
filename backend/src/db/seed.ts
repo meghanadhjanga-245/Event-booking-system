@@ -9,11 +9,11 @@ export async function ensureAdmin(
   admin: { name: string; email: string; password: string },
 ): Promise<void> {
   const users = new UserRepository(db);
-  if (users.findByEmail(admin.email)) {
+  if (await users.findByEmail(admin.email)) {
     return;
   }
 
-  users.insert({
+  await users.insert({
     id: randomUUID(),
     name: admin.name,
     email: admin.email.toLowerCase(),

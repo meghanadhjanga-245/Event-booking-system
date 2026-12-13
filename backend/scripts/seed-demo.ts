@@ -1,5 +1,5 @@
 import { getConfig } from '../src/config.js';
-import { createDatabase } from '../src/db/database.js';
+import { openDatabase } from '../src/db/connection.js';
 import { ensureAdmin } from '../src/db/seed.js';
 import { EventRepository } from '../src/modules/events/event.repository.js';
 import { EventService } from '../src/modules/events/event.service.js';
@@ -7,14 +7,20 @@ import { EventService } from '../src/modules/events/event.service.js';
 /**
  * Fills the database with a set of sample events so the app can be explored
  * right after start-up. Running it twice does not create duplicates.
+ * Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN to fill the hosted database.
  */
 const config = getConfig();
-const db = createDatabase(config.databasePath);
+const db = openDatabase({
+  path: config.databasePath,
+  url: config.tursoUrl,
+  authToken: config.tursoAuthToken,
+});
 
+await db.ready();
 await ensureAdmin(db, config.admin);
 
 const eventService = new EventService(new EventRepository(db));
-const existingCodes = new Set(eventService.list().map((event) => event.eventCode));
+const existingCodes = new Set((await eventService.list()).map((event) => event.eventCode));
 
 function inDays(days: number, hour: number): string {
   const date = new Date();
@@ -86,10 +92,10 @@ for (const sample of samples) {
   if (existingCodes.has(sample.eventCode)) {
     continue;
   }
-  eventService.create(sample);
+  await eventService.create(sample);
   created += 1;
 }
 
-console.log(`Seeded ${created} demo event(s) into ${config.databasePath}`);
+console.log(`Seeded ${created} demo event(s) into ${config.tursoUrl ?? config.databasePath}`);
 console.log(`Admin login: ${config.admin.email} / ${config.admin.password}`);
 db.close();

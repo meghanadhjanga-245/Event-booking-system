@@ -5,13 +5,14 @@ import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
-import { createDatabase, type Db } from '../src/db/database.js';
-import { createApp } from '../src/app.js';
+import { createDatabase } from '../src/db/database.js';
+import type { LocalDatabase } from '../src/db/local-database.js';
+import { createApp } from '../src/http/createApp.js';
 
 /** A throw-away API instance backed by a real SQLite file in the OS temp folder. */
 export interface TestContext {
   app: Express;
-  db: Db;
+  db: LocalDatabase;
   cleanup: () => void;
 }
 
@@ -59,7 +60,7 @@ export async function createUser(
 /** Inserts an admin user directly, then logs in through the API to get a token. */
 export async function createAdmin(
   app: Express,
-  db: Db,
+  db: LocalDatabase,
   email = 'admin@eventify.test',
   password = DEFAULT_PASSWORD,
 ): Promise<TestUser> {
@@ -125,7 +126,7 @@ export function eventPayload(overrides: Partial<EventPayload> = {}): EventPayloa
  * Writes an event straight to the database.
  * Used for events the API refuses to create, such as events in the past.
  */
-export function insertEvent(db: Db, overrides: Partial<EventPayload> = {}): EventPayload {
+export function insertEvent(db: LocalDatabase, overrides: Partial<EventPayload> = {}): EventPayload {
   const payload = eventPayload(overrides);
   const now = new Date().toISOString();
 

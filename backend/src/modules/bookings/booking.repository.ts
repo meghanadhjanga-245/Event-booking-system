@@ -17,23 +17,25 @@ const SELECT_BOOKING_WITH_EVENT = `
 export class BookingRepository {
   constructor(private readonly db: Db) {}
 
-  findById(id: string): BookingRecord | null {
-    const row = this.db
-      .prepare(`${SELECT_BOOKING_WITH_EVENT} WHERE b.id = ?`)
-      .get(id) as unknown as BookingWithEventRow | undefined;
+  async findById(id: string): Promise<BookingRecord | null> {
+    const row = await this.db.get<BookingWithEventRow>(
+      `${SELECT_BOOKING_WITH_EVENT} WHERE b.id = ?`,
+      [id],
+    );
 
     return row ? toBookingRecord(row) : null;
   }
 
-  listByUser(userId: string): BookingRecord[] {
-    const rows = this.db
-      .prepare(`${SELECT_BOOKING_WITH_EVENT} WHERE b.user_id = ? ORDER BY b.booked_at DESC`)
-      .all(userId) as unknown as BookingWithEventRow[];
+  async listByUser(userId: string): Promise<BookingRecord[]> {
+    const rows = await this.db.all<BookingWithEventRow>(
+      `${SELECT_BOOKING_WITH_EVENT} WHERE b.user_id = ? ORDER BY b.booked_at DESC`,
+      [userId],
+    );
 
     return rows.map(toBookingRecord);
   }
 
-  insert(booking: {
+  async insert(booking: {
     id: string;
     userId: string;
     eventId: string;
@@ -41,13 +43,11 @@ export class BookingRepository {
     totalCents: number;
     status: BookingStatus;
     bookedAt: string;
-  }): void {
-    this.db
-      .prepare(
-        `INSERT INTO bookings (id, user_id, event_id, tickets, total_cents, status, booked_at, cancelled_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
-      )
-      .run(
+  }): Promise<void> {
+    await this.db.run(
+      `INSERT INTO bookings (id, user_id, event_id, tickets, total_cents, status, booked_at, cancelled_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+      [
         booking.id,
         booking.userId,
         booking.eventId,
@@ -55,17 +55,17 @@ export class BookingRepository {
         booking.totalCents,
         booking.status,
         booking.bookedAt,
-      );
+      ],
+    );
   }
 
-  markCancelled(id: string, cancelledAt: string): boolean {
-    const result = this.db
-      .prepare(
-        `UPDATE bookings SET status = 'cancelled', cancelled_at = ?
-          WHERE id = ? AND status = 'confirmed'`,
-      )
-      .run(cancelledAt, id);
+  async markCancelled(id: string, cancelledAt: string): Promise<boolean> {
+    const result = await this.db.run(
+      `UPDATE bookings SET status = 'cancelled', cancelled_at = ?
+        WHERE id = ? AND status = 'confirmed'`,
+      [cancelledAt, id],
+    );
 
-    return Number(result.changes) > 0;
+    return result.changes > 0;
   }
 }

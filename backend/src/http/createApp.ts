@@ -1,16 +1,16 @@
 import express, { type Express } from 'express';
 import cors from 'cors';
-import type { Db } from './db/database.js';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
-import { UserRepository } from './modules/auth/user.repository.js';
-import { AuthService } from './modules/auth/auth.service.js';
-import { createAuthRouter } from './modules/auth/auth.routes.js';
-import { EventRepository } from './modules/events/event.repository.js';
-import { EventService } from './modules/events/event.service.js';
-import { createEventRouter } from './modules/events/event.routes.js';
-import { BookingRepository } from './modules/bookings/booking.repository.js';
-import { BookingService } from './modules/bookings/booking.service.js';
-import { createBookingRouter } from './modules/bookings/booking.routes.js';
+import type { Db } from '../db/database.js';
+import { errorHandler, notFoundHandler } from '../middleware/errorHandler.js';
+import { UserRepository } from '../modules/auth/user.repository.js';
+import { AuthService } from '../modules/auth/auth.service.js';
+import { createAuthRouter } from '../modules/auth/auth.routes.js';
+import { EventRepository } from '../modules/events/event.repository.js';
+import { EventService } from '../modules/events/event.service.js';
+import { createEventRouter } from '../modules/events/event.routes.js';
+import { BookingRepository } from '../modules/bookings/booking.repository.js';
+import { BookingService } from '../modules/bookings/booking.service.js';
+import { createBookingRouter } from '../modules/bookings/booking.routes.js';
 
 /**
  * Builds the Express application from a database handle.

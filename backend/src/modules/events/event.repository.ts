@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database.js';
+import type { Db, SqlArg } from '../../db/database.js';
 import type { EventCategory, EventPatch, EventRecord, EventRow, NewEvent } from './event.types.js';
 import { toEventRecord } from './event.types.js';
 
@@ -18,30 +18,30 @@ export interface EventSearchFilters {
 export class EventRepository {
   constructor(private readonly db: Db) {}
 
-  findById(id: string): EventRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM events WHERE id = ?')
-      .get(id) as unknown as EventRow | undefined;
+  async findById(id: string): Promise<EventRecord | null> {
+    const row = await this.db.get<EventRow>('SELECT * FROM events WHERE id = ?', [id]);
     return row ? toEventRecord(row) : null;
   }
 
-  findByCode(eventCode: string): EventRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM events WHERE event_code = ? COLLATE NOCASE')
-      .get(eventCode) as unknown as EventRow | undefined;
+  async findByCode(eventCode: string): Promise<EventRecord | null> {
+    const row = await this.db.get<EventRow>(
+      'SELECT * FROM events WHERE event_code = ? COLLATE NOCASE',
+      [eventCode],
+    );
     return row ? toEventRecord(row) : null;
   }
 
-  listUpcoming(nowIso: string): EventRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM events WHERE starts_at >= ? ORDER BY starts_at ASC')
-      .all(nowIso) as unknown as EventRow[];
+  async listUpcoming(nowIso: string): Promise<EventRecord[]> {
+    const rows = await this.db.all<EventRow>(
+      'SELECT * FROM events WHERE starts_at >= ? ORDER BY starts_at ASC',
+      [nowIso],
+    );
     return rows.map(toEventRecord);
   }
 
-  search(filters: EventSearchFilters, nowIso: string): EventRecord[] {
+  async search(filters: EventSearchFilters, nowIso: string): Promise<EventRecord[]> {
     const conditions: string[] = ['starts_at >= ?'];
-    const params: (string | number)[] = [nowIso];
+    const params: SqlArg[] = [nowIso];
 
     if (filters.name) {
       conditions.push('name LIKE ? COLLATE NOCASE');
@@ -81,21 +81,20 @@ export class EventRepository {
       seats: 'seats_available DESC, starts_at ASC',
     }[filters.sort ?? 'date'];
 
-    const rows = this.db
-      .prepare(`SELECT * FROM events WHERE ${conditions.join(' AND ')} ORDER BY ${orderBy}`)
-      .all(...params) as unknown as EventRow[];
+    const rows = await this.db.all<EventRow>(
+      `SELECT * FROM events WHERE ${conditions.join(' AND ')} ORDER BY ${orderBy}`,
+      params,
+    );
 
     return rows.map(toEventRecord);
   }
 
-  insert(event: NewEvent): void {
-    this.db
-      .prepare(
-        `INSERT INTO events
-           (id, event_code, name, venue, category, starts_at, price_cents, seats_available, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
+  async insert(event: NewEvent): Promise<void> {
+    await this.db.run(
+      `INSERT INTO events
+         (id, event_code, name, venue, category, starts_at, price_cents, seats_available, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
         event.id,
         event.eventCode,
         event.name,
@@ -106,10 +105,11 @@ export class EventRepository {
         event.seatsAvailable,
         event.createdAt,
         event.updatedAt,
-      );
+      ],
+    );
   }
 
-  update(id: string, patch: EventPatch): boolean {
+  async update(id: string, patch: EventPatch): Promise<boolean> {
     const columns: [keyof EventPatch, string][] = [
       ['eventCode', 'event_code'],
       ['name', 'name'],
@@ -122,7 +122,7 @@ export class EventRepository {
     ];
 
     const assignments: string[] = [];
-    const params: (string | number)[] = [];
+    const params: SqlArg[] = [];
 
     for (const [key, column] of columns) {
       const value = patch[key];
@@ -136,36 +136,35 @@ export class EventRepository {
       return false;
     }
 
-    const result = this.db
-      .prepare(`UPDATE events SET ${assignments.join(', ')} WHERE id = ?`)
-      .run(...params, id);
+    const result = await this.db.run(
+      `UPDATE events SET ${assignments.join(', ')} WHERE id = ?`,
+      [...params, id],
+    );
 
-    return Number(result.changes) > 0;
+    return result.changes > 0;
   }
 
-  delete(id: string): boolean {
-    const result = this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
-    return Number(result.changes) > 0;
+  async delete(id: string): Promise<boolean> {
+    const result = await this.db.run('DELETE FROM events WHERE id = ?', [id]);
+    return result.changes > 0;
   }
 
   /** Atomically takes seats only when enough are left, which prevents overselling. */
-  decrementSeats(id: string, tickets: number, updatedAt: string): boolean {
-    const result = this.db
-      .prepare(
-        `UPDATE events
-            SET seats_available = seats_available - ?, updated_at = ?
-          WHERE id = ? AND seats_available >= ?`,
-      )
-      .run(tickets, updatedAt, id, tickets);
+  async decrementSeats(id: string, tickets: number, updatedAt: string): Promise<boolean> {
+    const result = await this.db.run(
+      `UPDATE events
+          SET seats_available = seats_available - ?, updated_at = ?
+        WHERE id = ? AND seats_available >= ?`,
+      [tickets, updatedAt, id, tickets],
+    );
 
-    return Number(result.changes) > 0;
+    return result.changes > 0;
   }
 
-  incrementSeats(id: string, seats: number, updatedAt: string): void {
-    this.db
-      .prepare(
-        'UPDATE events SET seats_available = seats_available + ?, updated_at = ? WHERE id = ?',
-      )
-      .run(seats, updatedAt, id);
+  async incrementSeats(id: string, seats: number, updatedAt: string): Promise<void> {
+    await this.db.run(
+      'UPDATE events SET seats_available = seats_available + ?, updated_at = ? WHERE id = ?',
+      [seats, updatedAt, id],
+    );
   }
 }

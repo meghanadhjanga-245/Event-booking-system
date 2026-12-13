@@ -8,11 +8,11 @@ import type { EventCategory, EventRecord } from './event.types.js';
 export class EventService {
   constructor(private readonly events: EventRepository) {}
 
-  list(): EventRecord[] {
+  async list(): Promise<EventRecord[]> {
     return this.events.listUpcoming(new Date().toISOString());
   }
 
-  search(input: EventSearchInput): EventRecord[] {
+  async search(input: EventSearchInput): Promise<EventRecord[]> {
     const from = input.from ? normalizeBoundary(input.from, 'start') : undefined;
     const to = input.to ? normalizeBoundary(input.to, 'end') : undefined;
 
@@ -36,17 +36,17 @@ export class EventService {
     );
   }
 
-  getById(id: string): EventRecord {
-    const event = this.events.findById(id);
+  async getById(id: string): Promise<EventRecord> {
+    const event = await this.events.findById(id);
     if (!event) {
       throw AppError.notFound('Event not found');
     }
     return event;
   }
 
-  create(input: CreateEventInput): EventRecord {
+  async create(input: CreateEventInput): Promise<EventRecord> {
     const eventCode = normalizeCode(input.eventCode);
-    this.assertCodeIsFree(eventCode);
+    await this.assertCodeIsFree(eventCode);
 
     const now = new Date().toISOString();
     const event: EventRecord = {
@@ -62,7 +62,7 @@ export class EventService {
       updatedAt: now,
     };
 
-    this.events.insert({
+    await this.events.insert({
       ...event,
       priceCents: toCents(event.ticketPrice),
     });
@@ -70,17 +70,17 @@ export class EventService {
     return event;
   }
 
-  update(id: string, patch: UpdateEventInput): EventRecord {
-    const existing = this.getById(id);
+  async update(id: string, patch: UpdateEventInput): Promise<EventRecord> {
+    const existing = await this.getById(id);
 
     if (patch.eventCode !== undefined) {
       const eventCode = normalizeCode(patch.eventCode);
       if (eventCode !== existing.eventCode) {
-        this.assertCodeIsFree(eventCode);
+        await this.assertCodeIsFree(eventCode);
       }
     }
 
-    this.events.update(id, {
+    await this.events.update(id, {
       eventCode: patch.eventCode === undefined ? undefined : normalizeCode(patch.eventCode),
       name: patch.name?.trim(),
       venue: patch.venue?.trim(),
@@ -94,19 +94,19 @@ export class EventService {
     return this.getById(id);
   }
 
-  remove(id: string): void {
-    this.getById(id);
-    this.events.delete(id);
+  async remove(id: string): Promise<void> {
+    await this.getById(id);
+    await this.events.delete(id);
   }
 
-  addSeats(id: string, seats: number): EventRecord {
-    this.getById(id);
-    this.events.incrementSeats(id, seats, new Date().toISOString());
+  async addSeats(id: string, seats: number): Promise<EventRecord> {
+    await this.getById(id);
+    await this.events.incrementSeats(id, seats, new Date().toISOString());
     return this.getById(id);
   }
 
-  private assertCodeIsFree(eventCode: string): void {
-    if (this.events.findByCode(eventCode)) {
+  private async assertCodeIsFree(eventCode: string): Promise<void> {
+    if (await this.events.findByCode(eventCode)) {
       throw AppError.conflict(`Event code "${eventCode}" is already in use`);
     }
   }

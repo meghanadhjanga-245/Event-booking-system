@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../../errors/AppError.js';
-import { inTransaction, type Db } from '../../db/database.js';
+import type { Db } from '../../db/database.js';
 import { toCents } from '../../utils/money.js';
-import type { EventRepository } from '../events/event.repository.js';
+import { EventRepository } from '../events/event.repository.js';
 import type { EventRecord } from '../events/event.types.js';
-import type { BookingRepository } from './booking.repository.js';
+import { BookingRepository } from './booking.repository.js';
 import type { BookingRecord } from './booking.types.js';
 
 export interface BookingResult {
@@ -19,8 +19,8 @@ export class BookingService {
     private readonly events: EventRepository,
   ) {}
 
-  book(userId: string, eventId: string, tickets: number): BookingResult {
-    const event = this.getEvent(eventId);
+  async book(userId: string, eventId: string, tickets: number): Promise<BookingResult> {
+    const event = await this.getEvent(eventId);
 
     if (hasStarted(event)) {
       throw AppError.badRequest('This event has already started, so it cannot be booked');
@@ -38,16 +38,19 @@ export class BookingService {
     const totalCents = toCents(event.ticketPrice) * tickets;
     const bookingId = randomUUID();
 
-    inTransaction(this.db, () => {
-      // Re-check inside the transaction: another request may have taken the seats.
-      if (!this.events.decrementSeats(eventId, tickets, bookedAt)) {
-        const latest = this.getEvent(eventId);
+    await this.db.transaction(async (tx) => {
+      const events = new EventRepository(tx);
+      const bookings = new BookingRepository(tx);
+
+      // The conditional UPDATE is the guard: two buyers cannot take the same seat.
+      if (!(await events.decrementSeats(eventId, tickets, bookedAt))) {
+        const latest = await events.findById(eventId);
         throw AppError.badRequest(
-          `Only ${latest.seatsAvailable} seats are available for this event`,
+          `Only ${latest?.seatsAvailable ?? 0} seats are available for this event`,
         );
       }
 
-      this.bookings.insert({
+      await bookings.insert({
         id: bookingId,
         userId,
         eventId,
@@ -58,20 +61,20 @@ export class BookingService {
       });
     });
 
-    const booking = this.bookings.findById(bookingId);
+    const booking = await this.bookings.findById(bookingId);
     if (!booking) {
       throw new AppError(500, 'The booking could not be stored');
     }
 
-    return { booking, seatsAvailable: this.getEvent(eventId).seatsAvailable };
+    return { booking, seatsAvailable: (await this.getEvent(eventId)).seatsAvailable };
   }
 
-  listForUser(userId: string): BookingRecord[] {
+  async listForUser(userId: string): Promise<BookingRecord[]> {
     return this.bookings.listByUser(userId);
   }
 
-  cancel(userId: string, bookingId: string): BookingResult {
-    const booking = this.bookings.findById(bookingId);
+  async cancel(userId: string, bookingId: string): Promise<BookingResult> {
+    const booking = await this.bookings.findById(bookingId);
     if (!booking) {
       throw AppError.notFound('Booking not found');
     }
@@ -82,33 +85,36 @@ export class BookingService {
       throw AppError.badRequest('This booking is already cancelled');
     }
 
-    const event = this.getEvent(booking.eventId);
+    const event = await this.getEvent(booking.eventId);
     if (hasStarted(event)) {
       throw AppError.badRequest('This event has already started, so it cannot be cancelled');
     }
 
     const cancelledAt = new Date().toISOString();
 
-    inTransaction(this.db, () => {
-      if (!this.bookings.markCancelled(bookingId, cancelledAt)) {
+    await this.db.transaction(async (tx) => {
+      const bookings = new BookingRepository(tx);
+      const events = new EventRepository(tx);
+
+      if (!(await bookings.markCancelled(bookingId, cancelledAt))) {
         throw AppError.badRequest('This booking is already cancelled');
       }
-      this.events.incrementSeats(booking.eventId, booking.tickets, cancelledAt);
+      await events.incrementSeats(booking.eventId, booking.tickets, cancelledAt);
     });
 
-    const updated = this.bookings.findById(bookingId);
+    const updated = await this.bookings.findById(bookingId);
     if (!updated) {
       throw new AppError(500, 'The cancellation could not be stored');
     }
 
     return {
       booking: updated,
-      seatsAvailable: this.getEvent(booking.eventId).seatsAvailable,
+      seatsAvailable: (await this.getEvent(booking.eventId)).seatsAvailable,
     };
   }
 
-  private getEvent(eventId: string): EventRecord {
-    const event = this.events.findById(eventId);
+  private async getEvent(eventId: string): Promise<EventRecord> {
+    const event = await this.events.findById(eventId);
     if (!event) {
       throw AppError.notFound('Event not found');
     }

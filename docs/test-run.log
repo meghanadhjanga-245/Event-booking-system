@@ -2,50 +2,61 @@
 [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/everything/Event booking system/backend[39m
       [2mCoverage enabled with [22m[33mv8[39m
 
- [32m✓[39m tests/events-search.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 236[2mms[22m[39m
- [32m✓[39m tests/events.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 329[2mms[22m[39m
- [32m✓[39m tests/bookings.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 538[2mms[22m[39m
- [32m✓[39m tests/auth.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 1016[2mms[22m[39m
+[90mstdout[2m | tests/turso-driver.test.ts
+[22m[39mAdmin account ready: driver-admin@eventify.test
 
-[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
-[2m      Tests [22m [1m[32m87 passed[39m[22m[90m (87)[39m
-[2m   Start at [22m 09:01:26
-[2m   Duration [22m 1.82s[2m (transform 145ms, setup 0ms, collect 1.53s, tests 2.12s, environment 1ms, prepare 360ms)[22m
+ [32m✓[39m tests/events-search.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 182[2mms[22m[39m
+ [32m✓[39m tests/events.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 253[2mms[22m[39m
+ [32m✓[39m tests/bookings.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 468[2mms[22m[39m
+ [32m✓[39m tests/turso-driver.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 456[2mms[22m[39m
+ [32m✓[39m tests/auth.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 956[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m91 passed[39m[22m[90m (91)[39m
+[2m   Start at [22m 10:02:26
+[2m   Duration [22m 1.79s[2m (transform 195ms, setup 0ms, collect 1.87s, tests 2.31s, environment 1ms, prepare 498ms)[22m
 
 [34m % [39m[2mCoverage report from [22m[33mv8[39m
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   92.06 |    86.84 |   96.55 |   92.06 |                   
- src               |   94.82 |    36.36 |     100 |   94.82 |                   
-  app.ts           |   96.87 |      100 |     100 |   96.87 | 34                
-  config.ts        |    92.3 |       30 |     100 |    92.3 | 18-19             
- src/db            |   44.23 |       50 |   66.66 |   44.23 |                   
-  database.ts      |      88 |    66.66 |     100 |      88 | 35-37             
+All files          |   87.84 |    87.59 |   89.47 |   87.84 |                   
+ src               |   31.95 |    36.36 |   57.14 |   31.95 |                   
+  config.ts        |   93.93 |       50 |     100 |   93.93 | 23-24             
+  dev-server.ts    |       0 |        0 |       0 |       0 | 1-10              
+  index.ts         |       0 |        0 |       0 |       0 | 1-23              
+  runtime.ts       |       0 |        0 |       0 |       0 | 1-31              
+ src/db            |   80.79 |    83.33 |   73.07 |   80.79 |                   
+  connection.ts    |       0 |        0 |       0 |       0 | 1-19              
+  database.ts      |     100 |      100 |     100 |     100 |                   
+  ...l-database.ts |   93.65 |    91.66 |   88.88 |   93.65 | 61-63,76          
   schema.ts        |     100 |      100 |     100 |     100 |                   
-  seed.ts          |       0 |        0 |       0 |       0 | 1-26              
+  seed.ts          |   90.47 |       50 |     100 |   90.47 | 13-14             
+  ...o-database.ts |   86.95 |    85.71 |   64.28 |   86.95 | ...54,57-59,67-68 
  src/errors        |     100 |      100 |     100 |     100 |                   
   AppError.ts      |     100 |      100 |     100 |     100 |                   
- src/middleware    |   81.81 |    81.81 |   83.33 |   81.81 |                   
+ src/http          |     100 |      100 |     100 |     100 |                   
+  createApp.ts     |     100 |      100 |     100 |     100 |                   
+ src/middleware    |   81.81 |     82.6 |   83.33 |   81.81 |                   
   asyncHandler.ts  |     100 |      100 |     100 |     100 |                   
   auth.ts          |   94.11 |     92.3 |     100 |   94.11 | 13-14             
-  errorHandler.ts  |   70.21 |    57.14 |      50 |   70.21 | 6-9,45-55         
- src/modules/auth  |   97.08 |    89.74 |     100 |   97.08 |                   
-  auth.routes.ts   |   94.44 |    91.66 |     100 |   94.44 | 39-40             
+  errorHandler.ts  |   70.21 |     62.5 |      50 |   70.21 | 6-9,45-55         
+ src/modules/auth  |   97.16 |    89.74 |     100 |   97.16 |                   
+  auth.routes.ts   |   95.34 |    91.66 |     100 |   95.34 | 45-46             
   auth.schema.ts   |     100 |      100 |     100 |     100 |                   
   auth.service.ts  |   96.15 |     87.5 |     100 |   96.15 | 67-68             
-  ...repository.ts |     100 |     87.5 |     100 |     100 | 20                
+  ...repository.ts |     100 |     87.5 |     100 |     100 | 18                
   user.types.ts    |     100 |      100 |     100 |     100 |                   
- ...dules/bookings |   91.52 |    86.36 |     100 |   91.52 |                   
+ ...dules/bookings |   92.06 |     87.5 |     100 |   92.06 |                   
   ...repository.ts |     100 |      100 |     100 |     100 |                   
-  ...ing.routes.ts |   80.95 |       60 |     100 |   80.95 | 13-14,20-21       
-  ...ng.service.ts |   88.29 |    86.66 |     100 |   88.29 | ...,94-95,101-102 
+  ...ing.routes.ts |   85.71 |    66.66 |     100 |   85.71 | 16-17,26-27       
+  ...ng.service.ts |   88.88 |    87.87 |     100 |   88.88 | ...00-101,107-108 
   booking.types.ts |     100 |      100 |     100 |     100 |                   
- ...modules/events |   98.42 |     93.4 |   96.87 |   98.42 |                   
-  ...repository.ts |   98.47 |    96.29 |     100 |   98.47 | 136-137           
-  event.routes.ts  |   96.36 |    85.71 |     100 |   96.36 | 72-73             
+ ...modules/events |   98.28 |    93.26 |   96.87 |   98.28 |                   
+  ...repository.ts |   98.46 |    96.29 |     100 |   98.46 | 136-137           
+  event.routes.ts  |   97.61 |    90.47 |     100 |   97.61 | 100-101           
   event.schema.ts  |     100 |      100 |   83.33 |     100 |                   
-  event.service.ts |   98.05 |     92.5 |     100 |   98.05 | 20-21             
+  event.service.ts |   97.08 |     91.3 |     100 |   97.08 | 20-21,80          
   event.types.ts   |     100 |      100 |     100 |     100 |                   
  src/utils         |    92.3 |     90.9 |     100 |    92.3 |                   
   jwt.ts           |   83.33 |    85.71 |     100 |   83.33 | 17-18             

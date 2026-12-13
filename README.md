@@ -66,14 +66,16 @@ Built test-first for the Incubyte TDD kata.
 | Styling | Tailwind CSS v4 | Utility classes, no extra CSS build step |
 | Routing | React Router 7 | Client-side routes with a protected layout |
 | Backend | Node.js, Express 4, TypeScript | Small surface, easy to test with Supertest |
-| Database | SQLite via Node's built-in `node:sqlite` | A real file database with no native build step |
+| Database | SQLite: Node's built-in `node:sqlite` locally, Turso (hosted libSQL) on Vercel | A real SQL database in both places, reached through one small async interface |
 | Validation | Zod | One schema per request, shared by routes and tests |
 | Auth | `jsonwebtoken` + `bcryptjs` | Bearer JWT, hashed passwords |
 | Tests | Vitest + Supertest | Fast integration tests against a real database file |
 
 The API is split into routes, services and repositories. Routes parse and validate input,
-services hold the rules, repositories hold the SQL. `createApp(db)` takes a database handle,
-so each test file runs against its own temporary SQLite file and never touches the dev data.
+services hold the rules, repositories hold the SQL. Every query goes through the `Db` interface
+in `src/db/database.ts`, which has two drivers: a local SQLite file and Turso. `createApp(db)`
+takes that handle, so each test file runs against its own temporary database and never
+touches the dev data.
 
 ## Screenshots
 
@@ -98,10 +100,12 @@ so each test file runs against its own temporary SQLite file and never touches t
 │   │   ├── seed-admin.ts        # create the admin account on a fresh database
 │   │   └── seed-demo.ts         # six sample events (idempotent)
 │   ├── src
-│   │   ├── app.ts               # createApp(db) — used by tests and the server
-│   │   ├── server.ts            # reads env, opens the database, listens
+│   │   ├── index.ts             # Vercel entry: exports the Express app
+│   │   ├── dev-server.ts        # local entry: reads env and listens
+│   │   ├── runtime.ts           # opens the database once, then builds the app
+│   │   ├── http                 # createApp(db) — routes, middleware, error shape
 │   │   ├── config.ts            # env parsing with safe defaults
-│   │   ├── db                   # schema, connection, admin seeding
+│   │   ├── db                   # schema, local driver, Turso driver, admin seeding
 │   │   ├── errors               # AppError with HTTP status codes
 │   │   ├── middleware           # JWT auth, admin guard, error handler
 │   │   ├── modules
@@ -109,7 +113,7 @@ so each test file runs against its own temporary SQLite file and never touches t
 │   │   │   ├── events           # CRUD, search, add seats, book
 │   │   │   └── bookings         # list my bookings, cancel
 │   │   └── utils                # money, password, JWT helpers
-│   └── tests                    # 79 API tests (Vitest + Supertest)
+│   └── tests                    # 91 tests (Vitest + Supertest)
 ├── frontend
 │   └── src
 │       ├── api                  # typed fetch client
@@ -125,8 +129,8 @@ so each test file runs against its own temporary SQLite file and never touches t
 
 ## Run it locally
 
-Requirements: **Node.js 22.5 or newer** (the API uses the built-in `node:sqlite` module).
-This project was built and tested with Node 26.
+Requirements: **Node.js 22.13 or newer**. That is the first version where the built-in
+`node:sqlite` module needs no flag. This project was built and tested with Node 26.
 
 ### 1. Backend
 
@@ -168,29 +172,55 @@ cd frontend && npm run build && npm run preview
 A hosting service cannot reach an API that listens on `127.0.0.1`, so set `HOST=0.0.0.0`
 there. The port comes from `PORT`, which most hosts set for you.
 
-### Deploy
+### Deploy on Vercel with Turso
 
-The API and the site are deployed as two services, both from this one GitHub repo.
+The whole app runs on Vercel, as two projects from this one GitHub repo: the site is a
+static build, the API is one function. A Vercel function has no lasting disk, and each
+copy keeps its own `/tmp`, so a SQLite file cannot hold the data there
+([Vercel: is SQLite supported?](https://vercel.com/guides/is-sqlite-supported-in-vercel)).
+The database lives in Turso instead, which is hosted SQLite.
 
-API: root directory `backend`, build `npm ci && npm run build`, start `npm start`,
-Node 24, and these variables:
+**1. Make the database**
+
+```bash
+curl -sSfL https://get.tur.so/install.sh | bash   # install the Turso CLI
+turso auth signup
+turso db create eventify
+turso db show eventify --url                        # libsql://…
+turso db tokens create eventify                     # the auth token
+```
+
+**2. API project**
+
+Import the repo at [vercel.com/new](https://vercel.com/new), set **Root Directory** to
+`backend`, and let Vercel detect Express. Add these variables:
 
 ```
-HOST=0.0.0.0
-DATABASE_PATH=<path on the mounted disk>/eventify.db
+TURSO_DATABASE_URL=libsql://…
+TURSO_AUTH_TOKEN=…
 JWT_SECRET=<long random string>
 ADMIN_EMAIL=<your admin email>
 ADMIN_PASSWORD=<a strong password>
 ```
 
-An SQLite file needs a real disk. A host with an ephemeral filesystem keeps the file only
-until the next deploy or restart. Point `DATABASE_PATH` at a mounted disk.
+Deploy, then open `https://<api-project>.vercel.app/api/health`. It should answer
+`{"status":"ok"}`. The schema and the admin account are created on the first request.
 
-Site: root directory `frontend`, build `npm run build`, output `dist`, and the build
-variable `VITE_API_URL=https://<your API host>/api`.
+**3. Site project**
 
-Add a rewrite so that `/my-bookings` and `/admin` survive a page refresh on the static
-host (see the deployed site section for the exact file).
+New project from the same repo, **Root Directory** `frontend`, framework Vite, and the
+build variable `VITE_API_URL=https://<api-project>.vercel.app/api`. Note the `/api` at the
+end: the client adds the path to it.
+
+`frontend/vercel.json` sends every path to `index.html`, so `/my-bookings` and `/admin`
+survive a page refresh. The API allows cross-origin calls, so the two projects can sit on
+different domains.
+
+**4. Fill the database** (optional)
+
+Put the same `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `backend/.env` and run
+`npm run seed:demo`. The script writes to Turso when those two are set, and to the local
+file when they are not.
 
 The database file (`backend/data/eventify.db`) is created on first start. The schema is
 applied automatically, and the admin account from the environment is created if it is
@@ -203,7 +233,10 @@ Copy `backend/.env.example` to `backend/.env`:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `4000` | Port the API listens on |
+| `HOST` | `127.0.0.1` | Address to listen on. Local only; Vercel does not need it |
 | `DATABASE_PATH` | `./data/eventify.db` | SQLite file, relative to `backend/` |
+| `TURSO_DATABASE_URL` | — | Set it and the API uses the hosted database instead of the file |
+| `TURSO_AUTH_TOKEN` | — | Token for the hosted database |
 | `JWT_SECRET` | `change-me-in-production` | Signing secret for tokens — replace it |
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime |
 | `ADMIN_NAME` | `Eventify Admin` | Display name of the seeded admin |
@@ -347,13 +380,13 @@ curl "http://127.0.0.1:4000/api/events/search?category=concert&maxPrice=1000" \
 | A user cancels only their own booking | booking service, `403` |
 | Cancel works once, and only before the event starts | status and start-time checks, `400` |
 | Cancel returns the seats to the event | `incrementSeats` in the same transaction |
-| Seats never go negative under two bookings at once | `UPDATE … WHERE seats_available >= ?` inside `BEGIN IMMEDIATE` |
+| Seats never go negative under two bookings at once | `UPDATE … WHERE seats_available >= ?` inside one write transaction |
 
 ## Testing
 
 ```bash
 cd backend
-npm test                  # 87 tests, 4 files
+npm test                  # 91 tests, 5 files
 npm run test:coverage     # adds the coverage table
 npm run typecheck
 ```
@@ -365,28 +398,29 @@ SQL and the real HTTP stack through Supertest — no mocks and no in-memory fake
 | --- | --- | --- |
 | `tests/auth.test.ts` | 16 | Register, login, duplicate email, bad password, token checks, session probe, role escalation blocked |
 | `tests/events.test.ts` | 32 | CRUD, admin guard, validation, unique code on create and update, add seats |
-| `tests/events-search.test.ts` | 15 | Name, venue, category, price range, date range, sort, available only, combined filters |
+| `tests/events-search.test.ts` | 16 | Name, venue, category, price range, date range, sort, available only, combined filters |
 | `tests/bookings.test.ts` | 23 | Booking, sold out, too many tickets, started event, totals, list mine, cancel rules, seat return |
-| **Total** | **87** | |
+| `tests/turso-driver.test.ts` | 4 | The hosted driver: health, user, booking in a transaction, oversell refused, cancel, rollback, search, update, delete |
+| **Total** | **91** | |
 
 ## Test report
 
 Final run on Node 26.13.0 (full output in [`docs/test-run.log`](docs/test-run.log)):
 
 ```
-Test Files  4 passed (4)
-     Tests  87 passed (87)
-  Duration  1.82s
+Test Files  5 passed (5)
+     Tests  91 passed (91)
+  Duration  1.79s
 ```
 
 Coverage:
 
 | Metric | Result |
 | --- | --- |
-| Statements | 92.06% |
-| Branches | 86.84% |
-| Functions | 96.55% |
-| Lines | 92.06% |
+| Statements | 87.84% |
+| Branches | 87.59% |
+| Functions | 89.47% |
+| Lines | 87.84% |
 
 The seed scripts and the 404 fallback are the main uncovered lines; they are start-up code,
 not business rules.

@@ -1,12 +1,17 @@
 import { getConfig } from '../src/config.js';
-import { createDatabase } from '../src/db/database.js';
+import { openDatabase } from '../src/db/connection.js';
 import { ensureAdmin } from '../src/db/seed.js';
 
 /** Creates the admin account from ADMIN_* environment variables, if it is missing. */
 const config = getConfig();
-const db = createDatabase(config.databasePath);
+const db = openDatabase({
+  path: config.databasePath,
+  url: config.tursoUrl,
+  authToken: config.tursoAuthToken,
+});
 
+await db.ready();
 await ensureAdmin(db, config.admin);
 
-console.log(`Database: ${config.databasePath}`);
+console.log(`Database: ${config.tursoUrl ?? config.databasePath}`);
 db.close();

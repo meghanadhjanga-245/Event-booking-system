@@ -18,7 +18,7 @@ export class AuthService {
   async register(input: RegisterInput): Promise<AuthResult> {
     const email = input.email.toLowerCase();
 
-    if (this.users.findByEmail(email)) {
+    if (await this.users.findByEmail(email)) {
       throw AppError.conflict('An account with this email is already registered');
     }
 
@@ -31,13 +31,13 @@ export class AuthService {
       createdAt: new Date().toISOString(),
     };
 
-    this.users.insert(user);
+    await this.users.insert(user);
 
     return { token: this.issueToken(user.id, user.role), user: toPublicUser(user) };
   }
 
   async login(input: LoginInput): Promise<AuthResult> {
-    const user = this.users.findByEmail(input.email.toLowerCase());
+    const user = await this.users.findByEmail(input.email.toLowerCase());
 
     // Same message for an unknown email and a wrong password, so accounts cannot be probed.
     if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
@@ -51,18 +51,18 @@ export class AuthService {
    * The user for a token, or null. The session probe uses this so a stale token
    * gives a normal 200 answer instead of a failed request.
    */
-  findUserByToken(token: string): PublicUser | null {
+  async findUserByToken(token: string): Promise<PublicUser | null> {
     try {
       const payload = verifyToken(token, getConfig().jwtSecret);
-      const user = this.users.findById(payload.sub);
+      const user = await this.users.findById(payload.sub);
       return user ? toPublicUser(user) : null;
     } catch {
       return null;
     }
   }
 
-  getCurrentUser(userId: string): PublicUser {
-    const user = this.users.findById(userId);
+  async getCurrentUser(userId: string): Promise<PublicUser> {
+    const user = await this.users.findById(userId);
     if (!user) {
       throw AppError.unauthorized('Authentication token is invalid or has expired');
     }
