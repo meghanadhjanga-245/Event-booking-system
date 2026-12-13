@@ -33,6 +33,23 @@ export const tokenStore = {
   },
 };
 
+/** Zod rejects with "Validation failed" plus a list of field issues; show the first ones. */
+function describeIssues(details: unknown): string | null {
+  if (!Array.isArray(details)) {
+    return null;
+  }
+
+  const messages = details
+    .map((issue: unknown) =>
+      issue && typeof issue === 'object' && typeof (issue as { message?: unknown }).message === 'string'
+        ? (issue as { message: string }).message
+        : null,
+    )
+    .filter((message): message is string => Boolean(message));
+
+  return messages.length === 0 ? null : messages.slice(0, 3).join(' · ');
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -64,9 +81,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (!response.ok) {
     const error = (payload as { error?: { message?: string; details?: unknown } } | null)?.error;
+    const message = error?.message ?? `Request failed with status ${response.status}`;
+    const issues = describeIssues(error?.details);
+
     throw new ApiError(
       response.status,
-      error?.message ?? `Request failed with status ${response.status}`,
+      issues && message === 'Validation failed' ? `${message}: ${issues}` : message,
       error?.details,
     );
   }
