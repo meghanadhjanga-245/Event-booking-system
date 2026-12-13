@@ -10,7 +10,7 @@ await ensureAdmin(db, config.admin);
 
 const app = createApp(db);
 
-app.listen(config.port, '127.0.0.1', () => {
-  console.log(`Eventify API listening on http://127.0.0.1:${config.port}`);
+app.listen(config.port, config.host, () => {
+  console.log(`Eventify API listening on http://${config.host}:${config.port}`);
   console.log(`Database file: ${config.databasePath}`);
 });

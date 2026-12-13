@@ -165,6 +165,33 @@ cd backend && npm run build && npm start
 cd frontend && npm run build && npm run preview
 ```
 
+A hosting service cannot reach an API that listens on `127.0.0.1`, so set `HOST=0.0.0.0`
+there. The port comes from `PORT`, which most hosts set for you.
+
+### Deploy
+
+The API and the site are deployed as two services, both from this one GitHub repo.
+
+API: root directory `backend`, build `npm ci && npm run build`, start `npm start`,
+Node 24, and these variables:
+
+```
+HOST=0.0.0.0
+DATABASE_PATH=<path on the mounted disk>/eventify.db
+JWT_SECRET=<long random string>
+ADMIN_EMAIL=<your admin email>
+ADMIN_PASSWORD=<a strong password>
+```
+
+An SQLite file needs a real disk. A host with an ephemeral filesystem keeps the file only
+until the next deploy or restart. Point `DATABASE_PATH` at a mounted disk.
+
+Site: root directory `frontend`, build `npm run build`, output `dist`, and the build
+variable `VITE_API_URL=https://<your API host>/api`.
+
+Add a rewrite so that `/my-bookings` and `/admin` survive a page refresh on the static
+host (see the deployed site section for the exact file).
+
 The database file (`backend/data/eventify.db`) is created on first start. The schema is
 applied automatically, and the admin account from the environment is created if it is
 missing.

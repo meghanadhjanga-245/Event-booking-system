@@ -2,6 +2,8 @@ import 'dotenv/config';
 
 export interface AppConfig {
   port: number;
+  /** Loopback for local work; a host needs 0.0.0.0 to accept outside requests. */
+  host: string;
   databasePath: string;
   jwtSecret: string;
   jwtExpiresIn: string;
@@ -25,6 +27,7 @@ function toInt(value: string | undefined, fallback: number): number {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: toInt(env.PORT, 4000),
+    host: env.HOST?.trim() || '127.0.0.1',
     databasePath: env.DATABASE_PATH?.trim() || './data/eventify.db',
     jwtSecret: env.JWT_SECRET?.trim() || 'eventify-dev-secret-change-me',
     jwtExpiresIn: env.JWT_EXPIRES_IN?.trim() || '7d',
