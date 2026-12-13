@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api/client';
 import type { Booking, EventCategory, EventFilters, EventItem } from '../api/types';
 import { BookTicketsModal } from '../components/BookTicketsModal';
@@ -30,6 +30,8 @@ export function EventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: NoticeKind; text: string } | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  // Only the newest search may write its result, so fast typing cannot show an old list.
+  const latestRequest = useRef(0);
 
   const load = useCallback(
     async (activeFilters: EventFilters) => {
@@ -37,20 +39,31 @@ export function EventsPage() {
         return;
       }
 
+      const requestId = latestRequest.current + 1;
+      latestRequest.current = requestId;
+      const isCurrent = () => requestId === latestRequest.current;
+
       setLoading(true);
       setError(null);
 
       try {
         const response = await api.listEvents(token, { ...activeFilters });
-        setEvents(response.events);
+        if (isCurrent()) {
+          setEvents(response.events);
+        }
       } catch (caught) {
+        if (!isCurrent()) {
+          return;
+        }
         if (caught instanceof ApiError && caught.status === 401) {
           logout();
           return;
         }
         setError(caught instanceof ApiError ? caught.message : 'Could not load events');
       } finally {
-        setLoading(false);
+        if (isCurrent()) {
+          setLoading(false);
+        }
       }
     },
     [token, logout],
@@ -97,7 +110,11 @@ export function EventsPage() {
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-3xl font-bold sm:text-4xl">Find your next event</h1>
           <p className="text-sm text-slate-400">
-            {loading ? 'Loading…' : `${events.length} upcoming event${events.length === 1 ? '' : 's'}`}
+            {loading
+              ? events.length === 0
+                ? 'Loading…'
+                : 'Updating…'
+              : `${events.length} upcoming event${events.length === 1 ? '' : 's'}`}
           </p>
         </div>
       </section>
@@ -268,7 +285,7 @@ export function EventsPage() {
 
       {error && <Notice kind="error">{error}</Notice>}
 
-      {loading ? (
+      {loading && events.length === 0 ? (
         <Spinner label="Loading events…" />
       ) : events.length === 0 ? (
         <div className="card px-6 py-16 text-center">
@@ -281,7 +298,12 @@ export function EventsPage() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          aria-busy={loading}
+          className={`grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${
+            loading ? 'opacity-50' : 'opacity-100'
+          }`}
+        >
           {events.map((event) => (
             <EventCard key={event.id} event={event} onBook={setSelectedEvent} />
           ))}

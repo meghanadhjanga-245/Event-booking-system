@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api/client';
 import type { Booking, EventItem } from '../api/types';
 import { useAuth } from '../context/AuthContext';
@@ -16,17 +16,48 @@ export function BookTicketsModal({ event, onClose, onBooked }: Props) {
   const [tickets, setTickets] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
 
   const maxTickets = Math.min(event.seatsAvailable, 10);
 
+  // Move the focus into the dialog, keep Tab inside it, and give the focus back on close.
   useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    confirmRef.current?.focus();
+
     const onKeyDown = (keyEvent: KeyboardEvent) => {
       if (keyEvent.key === 'Escape') {
         onClose();
+        return;
+      }
+
+      if (keyEvent.key !== 'Tab' || !dialogRef.current) {
+        return;
+      }
+
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')];
+      if (focusable.length === 0) {
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (keyEvent.shiftKey && document.activeElement === first) {
+        keyEvent.preventDefault();
+        last.focus();
+      } else if (!keyEvent.shiftKey && document.activeElement === last) {
+        keyEvent.preventDefault();
+        first.focus();
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      previous?.focus();
+    };
   }, [onClose]);
 
   const changeTickets = (delta: number) => {
@@ -56,6 +87,7 @@ export function BookTicketsModal({ event, onClose, onBooked }: Props) {
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0" />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="book-title"
@@ -129,6 +161,7 @@ export function BookTicketsModal({ event, onClose, onBooked }: Props) {
             Cancel
           </button>
           <button
+            ref={confirmRef}
             type="button"
             onClick={confirm}
             disabled={submitting}

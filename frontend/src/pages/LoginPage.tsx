@@ -18,6 +18,7 @@ export function LoginPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -161,17 +162,28 @@ export function LoginPage() {
               <label className="field-label" htmlFor="password">
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                className="field-input"
-                value={password}
-                onChange={(changeEvent) => setPassword(changeEvent.target.value)}
-                placeholder={mode === 'register' ? 'At least 6 characters' : '••••••••'}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                minLength={mode === 'register' ? 6 : undefined}
-                required
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="field-input pr-16"
+                  value={password}
+                  onChange={(changeEvent) => setPassword(changeEvent.target.value)}
+                  placeholder={mode === 'register' ? 'At least 6 characters' : '••••••••'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  minLength={mode === 'register' ? 6 : undefined}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-2 my-auto h-7 rounded-md px-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-white"
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
 
             <button type="submit" disabled={submitting} className="btn-primary w-full">
