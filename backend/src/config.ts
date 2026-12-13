@@ -13,8 +13,13 @@ export interface AppConfig {
 }
 
 function toInt(value: string | undefined, fallback: number): number {
+  // An empty string is not a number: Number('') would silently become 0.
+  if (value === undefined || value.trim() === '') {
+    return fallback;
+  }
+
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {

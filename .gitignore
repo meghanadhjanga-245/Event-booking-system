@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 *.log
+!docs/test-run.log
 .env
 .env.local
 data/
