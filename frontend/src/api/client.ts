@@ -131,8 +131,8 @@ export const api = {
     return request<AuthResponse>('/auth/login', { method: 'POST', body: input });
   },
 
-  me(token: string): Promise<{ user: User }> {
-    return request<{ user: User }>('/auth/me', { token });
+  session(token: string): Promise<{ user: User | null }> {
+    return request<{ user: User | null }>('/auth/session', { token });
   },
 
   listEvents(token: string, filters?: Record<string, string>): Promise<{ events: EventItem[] }> {

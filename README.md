@@ -201,8 +201,13 @@ All endpoints return JSON. Protected routes need the header
 | --- | --- | --- | --- |
 | POST | `/api/auth/register` | public | `{ name, email, password }` |
 | POST | `/api/auth/login` | public | `{ email, password }` |
+| GET | `/api/auth/session` | public | Always `200`, `{ user }` or `{ user: null }` |
+| GET | `/api/auth/me` | logged in | `{ user }`, `401` without a valid token |
 
-Both return `{ token, user: { id, name, email, role } }`.
+Register and login return `{ token, user: { id, name, email, role } }`.
+
+The app calls `/api/auth/session` on load to restore a saved login. That route always answers
+`200`, so an old or broken token never shows as a failed request in the browser console.
 
 ### Events
 
@@ -319,7 +324,7 @@ curl "http://127.0.0.1:4000/api/events/search?category=concert&maxPrice=1000" \
 
 ```bash
 cd backend
-npm test                  # 84 tests, 4 files
+npm test                  # 87 tests, 4 files
 npm run test:coverage     # adds the coverage table
 npm run typecheck
 ```
@@ -329,11 +334,11 @@ SQL and the real HTTP stack through Supertest — no mocks and no in-memory fake
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
-| `tests/auth.test.ts` | 13 | Register, login, duplicate email, bad password, token checks, role escalation blocked |
+| `tests/auth.test.ts` | 16 | Register, login, duplicate email, bad password, token checks, session probe, role escalation blocked |
 | `tests/events.test.ts` | 32 | CRUD, admin guard, validation, unique code on create and update, add seats |
 | `tests/events-search.test.ts` | 15 | Name, venue, category, price range, date range, sort, available only, combined filters |
 | `tests/bookings.test.ts` | 23 | Booking, sold out, too many tickets, started event, totals, list mine, cancel rules, seat return |
-| **Total** | **84** | |
+| **Total** | **87** | |
 
 ## Test report
 
@@ -341,18 +346,18 @@ Final run on Node 26.13.0 (full output in [`docs/test-run.log`](docs/test-run.lo
 
 ```
 Test Files  4 passed (4)
-     Tests  84 passed (84)
-  Duration  4.82s
+     Tests  87 passed (87)
+  Duration  1.82s
 ```
 
 Coverage:
 
 | Metric | Result |
 | --- | --- |
-| Statements | 91.94% |
-| Branches | 86.75% |
-| Functions | 96.51% |
-| Lines | 91.94% |
+| Statements | 92.06% |
+| Branches | 86.84% |
+| Functions | 96.55% |
+| Lines | 92.06% |
 
 The seed scripts and the 404 fallback are the main uncovered lines; they are start-up code,
 not business rules.

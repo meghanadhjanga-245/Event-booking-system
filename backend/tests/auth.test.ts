@@ -139,3 +139,28 @@ describe('GET /api/auth/me', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('GET /api/auth/session', () => {
+  it('returns the current user for a valid token', async () => {
+    const registered = await register(validUser('session@example.com'));
+
+    const res = await request(ctx.app).get('/api/auth/session').set(...auth(registered.body.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ email: 'session@example.com', role: 'user' });
+  });
+
+  it('answers 200 with a null user for a malformed token', async () => {
+    const res = await request(ctx.app).get('/api/auth/session').set(...auth('not.a.real.token'));
+
+    expect(res.status).toBe(200);
+    expect(res.body.user).toBeNull();
+  });
+
+  it('answers 200 with a null user when no token is sent', async () => {
+    const res = await request(ctx.app).get('/api/auth/session');
+
+    expect(res.status).toBe(200);
+    expect(res.body.user).toBeNull();
+  });
+});

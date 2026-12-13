@@ -26,6 +26,14 @@ export function createAuthRouter(authService: AuthService): Router {
     }),
   );
 
+  // Always 200. The app asks this on every load, so an old or broken token must
+  // not look like a failed request in the browser console.
+  router.get('/session', (req, res) => {
+    const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
+    const token = match?.[1]?.trim();
+    res.status(200).json({ user: token ? authService.findUserByToken(token) : null });
+  });
+
   router.get('/me', authenticate, (req, res) => {
     if (!req.user) {
       throw AppError.unauthorized();

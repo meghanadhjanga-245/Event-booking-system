@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../../errors/AppError.js';
 import { getConfig } from '../../config.js';
 import { hashPassword, verifyPassword } from '../../utils/password.js';
-import { signToken } from '../../utils/jwt.js';
+import { signToken, verifyToken } from '../../utils/jwt.js';
 import { toPublicUser, type PublicUser } from './user.types.js';
 import type { UserRepository } from './user.repository.js';
 import type { LoginInput, RegisterInput } from './auth.schema.js';
@@ -45,6 +45,20 @@ export class AuthService {
     }
 
     return { token: this.issueToken(user.id, user.role), user: toPublicUser(user) };
+  }
+
+  /**
+   * The user for a token, or null. The session probe uses this so a stale token
+   * gives a normal 200 answer instead of a failed request.
+   */
+  findUserByToken(token: string): PublicUser | null {
+    try {
+      const payload = verifyToken(token, getConfig().jwtSecret);
+      const user = this.users.findById(payload.sub);
+      return user ? toPublicUser(user) : null;
+    } catch {
+      return null;
+    }
   }
 
   getCurrentUser(userId: string): PublicUser {

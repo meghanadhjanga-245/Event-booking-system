@@ -34,15 +34,15 @@ function readToken(): string | null {
   return stored;
 }
 
-// One /auth/me call per token, even when React mounts the provider twice in dev.
-let pendingUser: { token: string; promise: Promise<User> } | null = null;
+// One session check per token, even when React mounts the provider twice in dev.
+let pendingUser: { token: string; promise: Promise<User | null> } | null = null;
 
-function fetchUser(token: string): Promise<User> {
+function fetchUser(token: string): Promise<User | null> {
   if (pendingUser?.token === token) {
     return pendingUser.promise;
   }
 
-  const promise = api.me(token).then((response) => response.user);
+  const promise = api.session(token).then((response) => response.user);
   pendingUser = { token, promise };
 
   const settle = () => {
@@ -72,10 +72,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     fetchUser(stored)
       .then((restored) => {
-        if (active) {
+        if (!active) {
+          return;
+        }
+        if (restored) {
           setUser(restored);
           setToken(stored);
+          return;
         }
+        tokenStore.clear();
+        setToken(null);
+        setUser(null);
       })
       .catch(() => {
         if (active) {
