@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, tokenStore } from '../api/client';
+import { api, isTokenExpired, tokenStore } from '../api/client';
 import type { User } from '../api/types';
 
 interface AuthContextValue {
@@ -21,25 +21,59 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+/** A stored token that has not expired yet, or null. Clears the old value. */
+function readToken(): string | null {
+  const stored = tokenStore.get();
+  if (!stored) {
+    return null;
+  }
+  if (isTokenExpired(stored)) {
+    tokenStore.clear();
+    return null;
+  }
+  return stored;
+}
+
+// One /auth/me call per token, even when React mounts the provider twice in dev.
+let pendingUser: { token: string; promise: Promise<User> } | null = null;
+
+function fetchUser(token: string): Promise<User> {
+  if (pendingUser?.token === token) {
+    return pendingUser.promise;
+  }
+
+  const promise = api.me(token).then((response) => response.user);
+  pendingUser = { token, promise };
+
+  const settle = () => {
+    if (pendingUser?.token === token) {
+      pendingUser = null;
+    }
+  };
+  promise.then(settle, settle);
+
+  return promise;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => tokenStore.get());
+  const [token, setToken] = useState<string | null>(() => readToken());
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(() => Boolean(tokenStore.get()));
+  const [loading, setLoading] = useState(() => Boolean(readToken()));
 
   // Restore the session from the stored token on a page reload.
   useEffect(() => {
-    const stored = tokenStore.get();
+    const stored = readToken();
     if (!stored) {
+      setToken(null);
       setLoading(false);
       return;
     }
 
     let active = true;
-    api
-      .me(stored)
-      .then((response) => {
+    fetchUser(stored)
+      .then((restored) => {
         if (active) {
-          setUser(response.user);
+          setUser(restored);
           setToken(stored);
         }
       })

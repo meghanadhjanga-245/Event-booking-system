@@ -50,6 +50,23 @@ function describeIssues(details: unknown): string | null {
   return messages.length === 0 ? null : messages.slice(0, 3).join(' · ');
 }
 
+/** Reads the expiry time from a JWT, so an old token is dropped without a failing request. */
+export function isTokenExpired(token: string): boolean {
+  const payload = token.split('.')[1];
+  if (!payload) {
+    return true;
+  }
+
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const claims = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof claims.exp !== 'number' || claims.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
