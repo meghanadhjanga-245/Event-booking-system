@@ -4,7 +4,7 @@ import { ApiError, api } from '../api/client';
 import type { Booking } from '../api/types';
 import { Notice, type NoticeKind } from '../components/Notice';
 import { Spinner } from '../components/Spinner';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import {
   bookingToCalendar,
   bookingsToCsv,

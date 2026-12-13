@@ -5,7 +5,7 @@ import type { EventInput, EventItem } from '../api/types';
 import { EventForm } from '../components/EventForm';
 import { Notice, type NoticeKind } from '../components/Notice';
 import { Spinner } from '../components/Spinner';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import { formatDateTime, formatPrice } from '../utils/format';
 
 export function AdminPage() {

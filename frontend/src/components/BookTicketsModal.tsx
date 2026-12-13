@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api/client';
 import type { Booking, EventItem } from '../api/types';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import { formatDateTime, formatPrice } from '../utils/format';
 import { Notice } from './Notice';
 

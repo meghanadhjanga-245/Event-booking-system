@@ -5,7 +5,7 @@ import { BookTicketsModal } from '../components/BookTicketsModal';
 import { EventCard } from '../components/EventCard';
 import { Notice, type NoticeKind } from '../components/Notice';
 import { Spinner } from '../components/Spinner';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import { categoryMeta } from '../utils/format';
 
 const emptyFilters: EventFilters = {
