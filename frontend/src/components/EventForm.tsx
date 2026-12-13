@@ -82,7 +82,7 @@ export function EventForm({ initial, onSubmit, onCancel }: Props) {
             required
             minLength={3}
             maxLength={20}
-            pattern="[A-Za-z0-9-]+"
+            pattern={'([A-Za-z0-9]|-)+'}
             title="Letters, numbers and dashes only"
           />
         </div>
